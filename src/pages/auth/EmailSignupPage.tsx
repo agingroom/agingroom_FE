@@ -52,7 +52,7 @@ const EmailSignupPage = () => {
     setLoading(true)
     try {
       await requestSignup({ email, password: values.password })
-      navigate('/signup/verify', { state: { email } })
+      navigate('/signup/verify', { state: { email, sentAt: Date.now() } })
     } catch (err) {
       if (err instanceof EmailTakenError) setTakenEmail(email)
       else setToast('인증 메일을 보내지 못했어요. 잠시 후 다시 시도해 주세요')

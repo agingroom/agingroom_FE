@@ -16,6 +16,7 @@
   --color-background: #f5f4f0;
   --color-ink: #191919;
   --color-ink-sub: #a3a3a3;
+  --color-ink-desc: #71717a; /* 안내 문구 */
   --color-disabled: #cccccc;
   --color-line: #e8e6e0; /* (임의) */
   --color-error: #eb5a3b;
