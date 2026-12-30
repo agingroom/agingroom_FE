@@ -1,0 +1,21 @@
+name: Main Guard
+
+# main으로 가는 PR은 develop에서만 받는다
+on:
+  pull_request:
+    branches: [main]
+
+permissions: {}
+
+jobs:
+  from-develop:
+    runs-on: ubuntu-latest
+    steps:
+      - name: head 브랜치 확인
+        env:
+          HEAD: ${{ github.head_ref }}
+        run: |
+          if [ "$HEAD" != "develop" ]; then
+            echo "::error::main으로 가는 PR은 develop에서만 만들 수 있어요 (현재: $HEAD)"
+            exit 1
+          fi

@@ -97,6 +97,7 @@
 - 커밋 메시지: `타입: 내용 (#이슈번호)`
 - 커밋 타입: feat / fix / style / refactor / test / docs / chore
 - `develop`으로 PR을 올리고, 리뷰어 1명 이상 승인 후 머지한다. 리뷰는 24시간 안에 한다
+- 이슈와 PR에는 라벨 3종(종류, `status:*`, `priority:*`)을 단다. develop에 머지되면 `status:done`은 자동으로 붙는다
 - 비밀키는 깃에 올리지 않는다 (공유 방법: TBD)
 
 ## 작업 방식
