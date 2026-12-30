@@ -9,6 +9,7 @@
   --color-point: #b4612f;
   --color-brown: #361b06; /* 주요 버튼 */
   --color-brown-pressed: #52341c; /* (임의) */
+  --color-brown-text: #501e00;
   --color-kakao: #ffee00;
   --color-secondary: #f4f4f5; /* 보조 버튼 */
   --color-field: #fcfbfb; /* 입력창 배경 */

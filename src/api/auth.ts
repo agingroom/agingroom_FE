@@ -63,3 +63,23 @@ export const checkVerified = async (email: string): Promise<boolean> => {
   await new Promise((resolve) => setTimeout(resolve, 600))
   return email !== ''
 }
+
+// TODO: 닉네임 중복 확인 API로 바꾼다. 지금은 '에이징룸'만 사용 중인 것으로 본다.
+export const checkNicknameAvailable = async (nickname: string): Promise<boolean> => {
+  await new Promise((resolve) => setTimeout(resolve, 400))
+  return nickname !== '에이징룸'
+}
+
+export interface CompleteSignupRequest {
+  marketingAgreed: boolean
+  nickname: string
+  photo: File | null
+  reminderEnabled: boolean
+  categories: string[]
+}
+
+// TODO: 회원 정보 저장 API로 바꾼다. 사진은 업로드 API로 먼저 올려야 할 수 있다.
+export const completeSignup = async (request: CompleteSignupRequest): Promise<void> => {
+  await new Promise((resolve) => setTimeout(resolve, 600))
+  if (!request.nickname) throw new Error('닉네임이 없음')
+}

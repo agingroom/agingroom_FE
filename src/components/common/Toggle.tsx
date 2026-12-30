@@ -12,9 +12,9 @@ const Toggle = ({ checked, onChange, label }: ToggleProps) => (
     aria-checked={checked}
     aria-label={label}
     onClick={() => onChange(!checked)}
-    className={`h-7 w-12 shrink-0 rounded-full p-0.5 transition-colors ${checked ? 'bg-point' : 'bg-disabled'}`}
+    className={`h-7 w-11.5 shrink-0 rounded-full p-0.5 transition-colors ${checked ? 'bg-point' : 'bg-disabled'}`}
   >
-    <span className={`block size-6 rounded-full bg-white transition-transform ${checked ? 'translate-x-5' : ''}`} />
+    <span className={`block size-6 rounded-full bg-white transition-transform ${checked ? 'translate-x-4.5' : ''}`} />
   </button>
 )
 
