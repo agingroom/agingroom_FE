@@ -1,13 +1,18 @@
 @import 'tailwindcss';
 @import 'pretendard/dist/web/variable/pretendardvariable-dynamic-subset.css';
 
-/* 노션 '디자인 시스템' 기준. (임의)는 문서에 값이 없어 임시로 정한 값 */
+/* 피그마 화면설계서 '12.20'과 노션 '디자인 시스템' 기준. (임의)는 값이 없어 임시로 정한 값 */
 @theme {
   --font-sans: 'Pretendard Variable', Pretendard, system-ui, sans-serif;
 
   --color-primary: #f7ebd9;
   --color-point: #b4612f;
-  --color-point-pressed: #964f24; /* (임의) */
+  --color-brown: #361b06; /* 주요 버튼 */
+  --color-brown-pressed: #52341c; /* (임의) */
+  --color-kakao: #ffee00;
+  --color-secondary: #f4f4f5; /* 보조 버튼 */
+  --color-field: #fcfbfb; /* 입력창 배경 */
+  --color-logo: #141f2b;
   --color-background: #f5f4f0;
   --color-ink: #191919;
   --color-ink-sub: #a3a3a3;
@@ -20,7 +25,10 @@
   --radius-button: 30px;
   --radius-card: 30px;
   --radius-card-sm: 20px;
-  --radius-modal: 30px;
+  --radius-modal: 20px;
+  --radius-field: 12px;
+
+  --shadow-button: 0 4px 10px rgb(163 163 163 / 15%);
 }
 
 body {

@@ -15,20 +15,20 @@ const Input = ({ label, hint, error, id, className = '', ...rest }: InputProps) 
 
   return (
     <div className="flex flex-col gap-2">
-      <label htmlFor={inputId} className="text-sm font-semibold text-ink">
+      <label htmlFor={inputId} className="text-[13px]/[1.45] font-bold text-ink">
         {label}
       </label>
       <input
         id={inputId}
         aria-invalid={Boolean(error)}
         aria-describedby={message ? messageId : undefined}
-        className={`h-12.5 w-full rounded-card-sm border bg-white px-4 text-base outline-none placeholder:text-ink-sub ${
-          error ? 'border-error' : 'border-line focus:border-point'
+        className={`h-12.5 w-full rounded-field border-[1.5px] bg-field px-4 text-base outline-none placeholder:text-ink-sub ${
+          error ? 'border-error' : 'border-transparent focus:border-point'
         } ${className}`}
         {...rest}
       />
       {message && (
-        <p id={messageId} role={error ? 'alert' : undefined} className={`text-xs ${error ? 'text-error' : 'text-ink-sub'}`}>
+        <p id={messageId} role={error ? 'alert' : undefined} className={`text-xs/none ${error ? 'text-error' : 'text-ink-sub'}`}>
           {message}
         </p>
       )}

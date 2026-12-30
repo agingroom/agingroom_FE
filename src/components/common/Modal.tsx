@@ -34,17 +34,17 @@ const Modal = ({ open, title, description, confirmText, onConfirm, cancelText, o
         e.preventDefault()
         onClose()
       }}
-      className="m-auto w-[calc(100%-5rem)] max-w-83 rounded-modal bg-white p-6 text-ink backdrop:bg-black/45"
+      className="m-auto w-[calc(100%-5rem)] max-w-83 rounded-modal bg-white px-6 pt-6 pb-5 text-ink backdrop:bg-black/45"
     >
-      <h2 id={titleId} className="text-lg font-bold">{title}</h2>
-      {description && <p className="mt-2 text-sm text-ink">{description}</p>}
+      <h2 id={titleId} className="text-lg/5.25 font-bold">{title}</h2>
+      {description && <p className="mt-3 text-sm/4.25 text-ink-sub">{description}</p>}
       <div className="mt-5 flex gap-2">
         {cancelText && (
-          <Button variant="secondary" onClick={onCancel ?? onClose}>
+          <Button variant="secondary" className="rounded-[20px]" onClick={onCancel ?? onClose}>
             {cancelText}
           </Button>
         )}
-        <Button onClick={onConfirm}>{confirmText}</Button>
+        <Button className="rounded-[20px]" onClick={onConfirm}>{confirmText}</Button>
       </div>
     </dialog>
   )

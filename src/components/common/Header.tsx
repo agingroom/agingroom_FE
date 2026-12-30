@@ -11,7 +11,7 @@ const Header = ({ title, onBack, showBack = true }: HeaderProps) => {
   const navigate = useNavigate()
 
   return (
-    <header className="relative flex h-14 items-center justify-center bg-background">
+    <header className="relative flex h-13 items-center justify-center bg-background">
       {showBack && (
         <button
           type="button"
@@ -24,7 +24,7 @@ const Header = ({ title, onBack, showBack = true }: HeaderProps) => {
           </svg>
         </button>
       )}
-      <h1 className="text-lg/4.5 font-bold">{title}</h1>
+      <h1 className="text-[17px]/5 font-bold">{title}</h1>
     </header>
   )
 }
