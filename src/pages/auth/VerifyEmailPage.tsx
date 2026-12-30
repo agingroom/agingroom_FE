@@ -1,7 +1,7 @@
 import { useCallback, useState } from 'react'
 import { Navigate, useLocation, useNavigate } from 'react-router-dom'
 import { checkVerified, resendVerification } from '../../api/auth'
-import { Button, Header, Toast } from '../../components/common'
+import { Button, Header, NetworkErrorModal, Toast } from '../../components/common'
 
 const RESEND_WAIT_SECONDS = 60
 
@@ -16,6 +16,7 @@ const VerifyEmailPage = () => {
   const navigate = useNavigate()
   const state = useLocation().state as VerifyState | null
   const [toast, setToast] = useState<string | null>(null)
+  const [retry, setRetry] = useState<'resend' | 'check' | null>(null)
   const [checking, setChecking] = useState(false)
   const [resending, setResending] = useState(false)
   const closeToast = useCallback(() => setToast(null), [])
@@ -37,7 +38,7 @@ const VerifyEmailPage = () => {
       navigate('/signup/verify', { replace: true, state: { email, sentAt: Date.now() } })
       setToast('인증 메일을 다시 보냈어요')
     } catch {
-      setToast('메일을 보내지 못했어요. 잠시 후 다시 시도해 주세요')
+      setRetry('resend')
     } finally {
       setResending(false)
     }
@@ -49,7 +50,7 @@ const VerifyEmailPage = () => {
       if (await checkVerified(email)) navigate('/signup/terms', { replace: true })
       else setToast('아직 인증되지 않았어요. 메일 속 링크를 눌러 주세요')
     } catch {
-      setToast('인증을 확인하지 못했어요. 잠시 후 다시 시도해 주세요')
+      setRetry('check')
     } finally {
       setChecking(false)
     }
@@ -75,6 +76,11 @@ const VerifyEmailPage = () => {
           인증 완료했어요
         </Button>
       </main>
+      <NetworkErrorModal
+        open={retry !== null}
+        onRetry={retry === 'resend' ? handleResend : handleComplete}
+        onClose={() => setRetry(null)}
+      />
       <Toast message={toast} onClose={closeToast} />
     </>
   )

@@ -13,12 +13,29 @@ export class LoginFailedError extends Error {
   }
 }
 
+/** 이용이 제한된 계정일 때 */
+export class SuspendedAccountError extends Error {
+  reason: string
+  /** 제한이 끝나는 날. 예: 2026.11.30 */
+  until: string
+
+  constructor(reason: string, until: string) {
+    super('이용이 제한된 계정')
+    this.reason = reason
+    this.until = until
+  }
+}
+
 // TODO: API 명세가 나오면 실제 요청으로 바꾼다. 아래는 화면 확인용 가짜 로그인이다.
 const MOCK_ACCOUNT = { email: 'test@agingroom.com', password: 'test1234!' }
 let mockFailCount = 0
 
 export const login = async ({ email, password }: LoginRequest): Promise<void> => {
   await new Promise((resolve) => setTimeout(resolve, 600))
+
+  // 팝업 확인용 이메일
+  if (email === 'suspended@agingroom.com') throw new SuspendedAccountError('부적절한 게시물', '2027.01.31')
+  if (email === 'network@agingroom.com') throw new TypeError('네트워크 오류')
 
   if (email !== MOCK_ACCOUNT.email || password !== MOCK_ACCOUNT.password) {
     mockFailCount = Math.min(mockFailCount + 1, 5)
@@ -42,7 +59,14 @@ export class EmailTakenError extends Error {
 // TODO: API 명세가 나오면 실제 요청으로 바꾼다. 성공하면 인증 메일이 발송된 상태다.
 export const requestSignup = async ({ email }: SignupRequest): Promise<void> => {
   await new Promise((resolve) => setTimeout(resolve, 600))
+  if (email === 'network@agingroom.com') throw new TypeError('네트워크 오류')
   if (email === MOCK_ACCOUNT.email) throw new EmailTakenError()
+}
+
+// TODO: API 명세가 나오면 실제 요청으로 바꾼다. 가입 여부와 상관없이 성공으로 응답해야 한다.
+export const requestPasswordReset = async (email: string): Promise<void> => {
+  await new Promise((resolve) => setTimeout(resolve, 600))
+  if (email === 'network@agingroom.com') throw new TypeError('네트워크 오류')
 }
 
 // TODO: API 명세가 나오면 실제 요청으로 바꾼다.

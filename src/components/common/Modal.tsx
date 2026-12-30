@@ -40,11 +40,11 @@ const Modal = ({ open, title, description, confirmText, onConfirm, cancelText, o
       {description && <p className="mt-3 text-sm/4.25 text-ink-sub">{description}</p>}
       <div className="mt-5 flex gap-2">
         {cancelText && (
-          <Button variant="secondary" className="rounded-[20px]" onClick={onCancel ?? onClose}>
+          <Button variant="secondary" className="rounded-[20px]!" onClick={onCancel ?? onClose}>
             {cancelText}
           </Button>
         )}
-        <Button className="rounded-[20px]" onClick={onConfirm}>{confirmText}</Button>
+        <Button className="rounded-[20px]!" onClick={onConfirm}>{confirmText}</Button>
       </div>
     </dialog>
   )

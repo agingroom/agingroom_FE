@@ -1,15 +1,14 @@
-import { useCallback, useState } from 'react'
+import { useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { resendByExpiredLink } from '../../api/auth'
-import { Button, Header, Toast } from '../../components/common'
+import { Button, Header, NetworkErrorModal } from '../../components/common'
 
 /** 1-5g 인증 링크 만료. 메일의 링크(/signup/expired?token=...)로 들어온다 */
 const LinkExpiredPage = () => {
   const navigate = useNavigate()
   const [searchParams] = useSearchParams()
-  const [toast, setToast] = useState<string | null>(null)
+  const [networkError, setNetworkError] = useState(false)
   const [loading, setLoading] = useState(false)
-  const closeToast = useCallback(() => setToast(null), [])
 
   const handleResend = async () => {
     setLoading(true)
@@ -17,7 +16,7 @@ const LinkExpiredPage = () => {
       const { email } = await resendByExpiredLink(searchParams.get('token') ?? '')
       navigate('/signup/verify', { replace: true, state: { email, sentAt: Date.now() } })
     } catch {
-      setToast('메일을 보내지 못했어요. 잠시 후 다시 시도해 주세요')
+      setNetworkError(true)
       setLoading(false)
     }
   }
@@ -35,7 +34,7 @@ const LinkExpiredPage = () => {
           인증 메일 다시 보내기
         </Button>
       </main>
-      <Toast message={toast} onClose={closeToast} />
+      <NetworkErrorModal open={networkError} onRetry={handleResend} onClose={() => setNetworkError(false)} />
     </>
   )
 }

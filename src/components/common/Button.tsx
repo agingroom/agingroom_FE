@@ -1,6 +1,6 @@
 import type { ButtonHTMLAttributes } from 'react'
 
-type Variant = 'primary' | 'secondary' | 'outline' | 'kakao'
+type Variant = 'primary' | 'secondary' | 'outline' | 'kakao' | 'glass'
 
 interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
   variant?: Variant
@@ -13,6 +13,7 @@ const VARIANT: Record<Variant, string> = {
   secondary: 'bg-secondary text-ink active:bg-line',
   outline: 'border border-point bg-white text-point active:bg-primary',
   kakao: 'bg-kakao text-ink shadow-button',
+  glass: 'bg-[#96989c]/36 text-white active:bg-[#96989c]/60',
 }
 
 const Button = ({
