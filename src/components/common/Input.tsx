@@ -1,0 +1,39 @@
+import { useId, type InputHTMLAttributes, type ReactNode } from 'react'
+
+interface InputProps extends InputHTMLAttributes<HTMLInputElement> {
+  label: string
+  hint?: ReactNode
+  /** 값이 있으면 빨간 테두리와 함께 hint 대신 보여준다 */
+  error?: ReactNode
+}
+
+const Input = ({ label, hint, error, id, className = '', ...rest }: InputProps) => {
+  const autoId = useId()
+  const inputId = id ?? autoId
+  const messageId = `${inputId}-message`
+  const message = error || hint
+
+  return (
+    <div className="flex flex-col gap-2">
+      <label htmlFor={inputId} className="text-sm font-semibold text-ink">
+        {label}
+      </label>
+      <input
+        id={inputId}
+        aria-invalid={Boolean(error)}
+        aria-describedby={message ? messageId : undefined}
+        className={`h-12.5 w-full rounded-card-sm border bg-white px-4 text-base outline-none placeholder:text-ink-sub ${
+          error ? 'border-error' : 'border-line focus:border-point'
+        } ${className}`}
+        {...rest}
+      />
+      {message && (
+        <p id={messageId} role={error ? 'alert' : undefined} className={`text-xs ${error ? 'text-error' : 'text-ink-sub'}`}>
+          {message}
+        </p>
+      )}
+    </div>
+  )
+}
+
+export default Input
