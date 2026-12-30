@@ -2,12 +2,14 @@ import { useId, type InputHTMLAttributes, type ReactNode } from 'react'
 
 interface InputProps extends InputHTMLAttributes<HTMLInputElement> {
   label: string
+  /** 기본 13px, lg는 15px */
+  labelSize?: 'md' | 'lg'
   hint?: ReactNode
   /** 값이 있으면 빨간 테두리와 함께 hint 대신 보여준다 */
   error?: ReactNode
 }
 
-const Input = ({ label, hint, error, id, className = '', ...rest }: InputProps) => {
+const Input = ({ label, labelSize = 'md', hint, error, id, className = '', ...rest }: InputProps) => {
   const autoId = useId()
   const inputId = id ?? autoId
   const messageId = `${inputId}-message`
@@ -15,7 +17,7 @@ const Input = ({ label, hint, error, id, className = '', ...rest }: InputProps) 
 
   return (
     <div className="flex flex-col gap-2">
-      <label htmlFor={inputId} className="text-[13px]/[1.45] font-bold text-ink">
+      <label htmlFor={inputId} className={labelSize === 'lg' ? 'text-[15px]/5.5 font-semibold' : 'text-[13px]/[1.45] font-bold'}>
         {label}
       </label>
       <input
