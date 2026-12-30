@@ -1,6 +1,6 @@
 import type { ButtonHTMLAttributes } from 'react'
 
-type Variant = 'primary' | 'secondary' | 'outline'
+type Variant = 'primary' | 'secondary' | 'outline' | 'kakao'
 
 interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
   variant?: Variant
@@ -9,9 +9,10 @@ interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
 }
 
 const VARIANT: Record<Variant, string> = {
-  primary: 'bg-point text-white active:bg-point-pressed',
-  secondary: 'bg-primary text-ink active:bg-line',
+  primary: 'bg-brown text-white active:bg-brown-pressed',
+  secondary: 'bg-secondary text-ink active:bg-line',
   outline: 'border border-point bg-white text-point active:bg-primary',
+  kakao: 'bg-kakao text-ink shadow-button',
 }
 
 const Button = ({
@@ -28,8 +29,8 @@ const Button = ({
     disabled={disabled || loading}
     aria-busy={loading}
     className={`flex h-13 w-full items-center justify-center gap-2 rounded-button px-4 text-base font-bold transition-colors ${
-      disabled ? 'bg-disabled text-white' : VARIANT[variant]
-    } ${className}`}
+      VARIANT[variant]
+    } ${disabled ? 'opacity-50' : ''} ${className}`}
     {...rest}
   >
     {loading && (
