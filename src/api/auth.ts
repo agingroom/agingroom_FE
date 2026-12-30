@@ -26,3 +26,21 @@ export const login = async ({ email, password }: LoginRequest): Promise<void> =>
   }
   mockFailCount = 0
 }
+
+export interface SignupRequest {
+  email: string
+  password: string
+}
+
+/** 이미 가입된 이메일일 때 */
+export class EmailTakenError extends Error {
+  constructor() {
+    super('이미 가입된 이메일')
+  }
+}
+
+// TODO: API 명세가 나오면 실제 요청으로 바꾼다. 성공하면 인증 메일이 발송된 상태다.
+export const requestSignup = async ({ email }: SignupRequest): Promise<void> => {
+  await new Promise((resolve) => setTimeout(resolve, 600))
+  if (email === MOCK_ACCOUNT.email) throw new EmailTakenError()
+}

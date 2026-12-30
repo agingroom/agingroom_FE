@@ -28,7 +28,7 @@ const Input = ({ label, hint, error, id, className = '', ...rest }: InputProps) 
         {...rest}
       />
       {message && (
-        <p id={messageId} role={error ? 'alert' : undefined} className={`text-xs/none ${error ? 'text-error' : 'text-ink-sub'}`}>
+        <p id={messageId} role={error ? 'alert' : undefined} className={`text-xs/3.5 ${error ? 'text-error' : 'text-ink-sub'}`}>
           {message}
         </p>
       )}
