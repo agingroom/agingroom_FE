@@ -1,7 +1,7 @@
-import { useState, type FormEvent } from 'react'
+import { useCallback, useState, type FormEvent } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { EmailTakenError, requestSignup } from '../../api/auth'
-import { Button, Header, Input } from '../../components/common'
+import { Button, Header, Input, Toast } from '../../components/common'
 import { isValidEmail, isValidPassword } from '../../utils/validation'
 
 const PASSWORD_RULE = '영문·숫자·특수문자 포함 8~20자'
@@ -15,8 +15,9 @@ const EmailSignupPage = () => {
   // 입력을 마치고 칸을 벗어난 뒤부터 오류를 보여준다
   const [touched, setTouched] = useState<Partial<Record<Field, boolean>>>({})
   const [takenEmail, setTakenEmail] = useState('')
-  const [submitError, setSubmitError] = useState('')
+  const [toast, setToast] = useState<string | null>(null)
   const [loading, setLoading] = useState(false)
+  const closeToast = useCallback(() => setToast(null), [])
 
   const email = values.email.trim()
   const isTaken = email !== '' && email === takenEmail
@@ -27,10 +28,7 @@ const EmailSignupPage = () => {
 
   const bind = (field: Field) => ({
     value: values[field],
-    onChange: (e: { target: { value: string } }) => {
-      setValues((prev) => ({ ...prev, [field]: e.target.value }))
-      setSubmitError('')
-    },
+    onChange: (e: { target: { value: string } }) => setValues((prev) => ({ ...prev, [field]: e.target.value })),
     onBlur: () => setTouched((prev) => ({ ...prev, [field]: true })),
   })
 
@@ -51,14 +49,13 @@ const EmailSignupPage = () => {
     e.preventDefault()
     if (!canSubmit || loading) return
 
-    setSubmitError('')
     setLoading(true)
     try {
       await requestSignup({ email, password: values.password })
       navigate('/signup/verify', { state: { email } })
     } catch (err) {
       if (err instanceof EmailTakenError) setTakenEmail(email)
-      else setSubmitError('인증 메일을 보내지 못했어요. 잠시 후 다시 시도해 주세요')
+      else setToast('인증 메일을 보내지 못했어요. 잠시 후 다시 시도해 주세요')
     } finally {
       setLoading(false)
     }
@@ -92,7 +89,7 @@ const EmailSignupPage = () => {
             type="password"
             autoComplete="new-password"
             placeholder="비밀번호 다시 입력"
-            error={shouldShowError('confirm') && !isConfirmOk ? '비밀번호가 일치하지 않아요' : submitError}
+            error={shouldShowError('confirm') && !isConfirmOk ? '비밀번호가 일치하지 않아요' : undefined}
             {...bind('confirm')}
           />
         </div>
@@ -100,6 +97,7 @@ const EmailSignupPage = () => {
           인증 메일 보내기
         </Button>
       </form>
+      <Toast message={toast} onClose={closeToast} />
     </>
   )
 }
