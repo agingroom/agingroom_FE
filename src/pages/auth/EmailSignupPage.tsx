@@ -1,7 +1,7 @@
-import { useCallback, useState, type FormEvent } from 'react'
+import { useState, type FormEvent } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { EmailTakenError, requestSignup } from '../../api/auth'
-import { Button, Header, Input, Toast } from '../../components/common'
+import { Button, Header, Input, NetworkErrorModal } from '../../components/common'
 import { isValidEmail, isValidPassword } from '../../utils/validation'
 
 const PASSWORD_RULE = '영문·숫자·특수문자 포함 8~20자'
@@ -15,9 +15,8 @@ const EmailSignupPage = () => {
   // 입력을 마치고 칸을 벗어난 뒤부터 오류를 보여준다
   const [touched, setTouched] = useState<Partial<Record<Field, boolean>>>({})
   const [takenEmail, setTakenEmail] = useState('')
-  const [toast, setToast] = useState<string | null>(null)
+  const [networkError, setNetworkError] = useState(false)
   const [loading, setLoading] = useState(false)
-  const closeToast = useCallback(() => setToast(null), [])
 
   const email = values.email.trim()
   const isTaken = email !== '' && email === takenEmail
@@ -45,8 +44,7 @@ const EmailSignupPage = () => {
     return shouldShowError('email') && !isEmailOk ? '이메일 형식을 확인해 주세요' : undefined
   }
 
-  const handleSubmit = async (e: FormEvent) => {
-    e.preventDefault()
+  const submit = async () => {
     if (!canSubmit || loading) return
 
     setLoading(true)
@@ -55,10 +53,15 @@ const EmailSignupPage = () => {
       navigate('/signup/verify', { state: { email, sentAt: Date.now() } })
     } catch (err) {
       if (err instanceof EmailTakenError) setTakenEmail(email)
-      else setToast('인증 메일을 보내지 못했어요. 잠시 후 다시 시도해 주세요')
+      else setNetworkError(true)
     } finally {
       setLoading(false)
     }
+  }
+
+  const handleSubmit = (e: FormEvent) => {
+    e.preventDefault()
+    submit()
   }
 
   return (
@@ -97,7 +100,7 @@ const EmailSignupPage = () => {
           인증 메일 보내기
         </Button>
       </form>
-      <Toast message={toast} onClose={closeToast} />
+      <NetworkErrorModal open={networkError} onRetry={submit} onClose={() => setNetworkError(false)} />
     </>
   )
 }

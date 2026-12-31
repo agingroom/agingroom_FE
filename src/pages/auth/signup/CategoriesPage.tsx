@@ -1,7 +1,7 @@
-import { useCallback, useState } from 'react'
+import { useState } from 'react'
 import { Navigate, useNavigate } from 'react-router-dom'
 import { completeSignup } from '../../../api/auth'
-import { Button, Header, Toast } from '../../../components/common'
+import { Button, Header, NetworkErrorModal } from '../../../components/common'
 import { useSignupDraft } from './signupDraft'
 
 // TODO: 카테고리 사진이 나오면 카드 배경에 넣는다
@@ -13,8 +13,7 @@ const CategoriesPage = () => {
   const { draft, updateDraft } = useSignupDraft()
   const { categories } = draft
   const [loading, setLoading] = useState(false)
-  const [toast, setToast] = useState<string | null>(null)
-  const closeToast = useCallback(() => setToast(null), [])
+  const [networkError, setNetworkError] = useState(false)
 
   if (!draft.termsAgreed) return <Navigate to="/signup/terms" replace />
   if (!draft.nickname) return <Navigate to="/signup/profile" replace />
@@ -36,7 +35,7 @@ const CategoriesPage = () => {
       })
       navigate('/home', { replace: true })
     } catch {
-      setToast('가입을 마치지 못했어요. 잠시 후 다시 시도해 주세요')
+      setNetworkError(true)
       setLoading(false)
     }
   }
@@ -75,7 +74,7 @@ const CategoriesPage = () => {
           완료
         </Button>
       </main>
-      <Toast message={toast} onClose={closeToast} />
+      <NetworkErrorModal open={networkError} onRetry={handleComplete} onClose={() => setNetworkError(false)} />
     </>
   )
 }
