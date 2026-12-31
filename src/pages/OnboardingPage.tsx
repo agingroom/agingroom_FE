@@ -6,7 +6,7 @@ import { markOnboardingDone } from '../utils/onboarding'
 const SLIDES = [
   { title: '입을 때마다 기록하세요', lines: ['착용 시간과 사진만 남기면', '내 옷의 에이징이 차곡차곡 쌓여요.'] },
   { title: '변화를 한눈에 비교하세요', lines: ['같은 구도로 찍은 사진을', '슬라이더로 넘기며 비교해요.'] },
-  { title: '나만의 에이징을 공유하세요', lines: ['공유카드로 SNS에 올리고', '커뮤니티 챌린지에 참여해요.'] },
+  { title: '나만의 에이징을 공유하세요', lines: ['공유카드로 SNS에 올려요.'] },
 ]
 const SWIPE_DISTANCE = 50
 
@@ -46,9 +46,11 @@ const OnboardingPage = () => {
       <div aria-live="polite">
         <h1 className="text-2xl/[1.45] font-bold">{title}</h1>
         <p className="mt-6 h-11.5 text-[15px]/[1.5]">
-          {lines[0]}
-          <br />
-          {lines[1]}
+          {lines.map((line) => (
+            <span key={line} className="block">
+              {line}
+            </span>
+          ))}
         </p>
       </div>
       <div role="img" aria-label={`${SLIDES.length}장 중 ${index + 1}번째`} className="mt-19.75 flex justify-center gap-1.5">
