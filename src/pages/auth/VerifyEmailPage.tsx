@@ -1,20 +1,18 @@
 import { useCallback, useState } from 'react'
-import { Navigate, useLocation, useNavigate } from 'react-router-dom'
-import { checkVerified, resendVerification } from '../../api/auth'
+import { Navigate, useNavigate } from 'react-router-dom'
+import { getVerification, resendVerification, type ResendWait } from '../../api/auth'
+import { ERROR, isApiError } from '../../api/error'
 import { Button, Header, NetworkErrorModal, Toast } from '../../components/common'
+import { useRestartSignup } from '../../hooks/useRestartSignup'
+import { useSignupStore } from '../../stores/signupStore'
 
-const RESEND_WAIT_SECONDS = 60
-
-interface VerifyState {
-  email: string
-  /** 인증 메일을 마지막으로 보낸 시각(ms). 새로고침해도 재발송 대기가 유지된다 */
-  sentAt: number
-}
+const getWaitMessage = (seconds: number) => `${seconds}초 뒤에 다시 보낼 수 있어요`
 
 /** 1-5c 인증 메일 확인 */
 const VerifyEmailPage = () => {
   const navigate = useNavigate()
-  const state = useLocation().state as VerifyState | null
+  const restartSignup = useRestartSignup()
+  const { signupToken, email, resendAt, startSignup, setResendWait } = useSignupStore()
   const [toast, setToast] = useState<string | null>(null)
   const [retry, setRetry] = useState<'resend' | 'check' | null>(null)
   const [checking, setChecking] = useState(false)
@@ -22,23 +20,28 @@ const VerifyEmailPage = () => {
   const closeToast = useCallback(() => setToast(null), [])
 
   // 주소로 바로 들어오면 어떤 이메일인지 알 수 없다
-  if (!state?.email) return <Navigate to="/signup/email" replace />
-  const { email, sentAt } = state
+  if (!signupToken || !email) return <Navigate to="/signup/email" replace />
 
   const handleResend = async () => {
-    const waitSeconds = Math.ceil(RESEND_WAIT_SECONDS - (Date.now() - sentAt) / 1000)
+    const waitSeconds = Math.ceil((resendAt - Date.now()) / 1000)
     if (waitSeconds > 0) {
-      setToast(`${waitSeconds}초 뒤에 다시 보낼 수 있어요`)
+      setToast(getWaitMessage(waitSeconds))
       return
     }
 
     setResending(true)
     try {
-      await resendVerification(email)
-      navigate('/signup/verify', { replace: true, state: { email, sentAt: Date.now() } })
+      const { resendAvailableIn, ...result } = await resendVerification(signupToken)
+      startSignup({ signupToken: result.signupToken, email, resendAvailableIn })
       setToast('인증 메일을 다시 보냈어요')
-    } catch {
-      setRetry('resend')
+    } catch (err) {
+      if (isApiError(err, ERROR.RESEND_TOO_SOON)) {
+        const { resendAvailableIn } = err.data as ResendWait
+        setResendWait(resendAvailableIn)
+        setToast(getWaitMessage(resendAvailableIn))
+      } else if (isApiError(err, ERROR.ALREADY_VERIFIED)) {
+        setToast('이미 인증했어요. 인증 완료 버튼을 눌러 주세요')
+      } else if (!restartSignup(err)) setRetry('resend')
     } finally {
       setResending(false)
     }
@@ -47,10 +50,14 @@ const VerifyEmailPage = () => {
   const handleComplete = async () => {
     setChecking(true)
     try {
-      if (await checkVerified(email)) navigate('/signup/terms', { replace: true })
-      else setToast('아직 인증되지 않았어요. 메일 속 링크를 눌러 주세요')
-    } catch {
-      setRetry('check')
+      const { verified, nextStep } = await getVerification(signupToken)
+      if (!verified) setToast('아직 인증되지 않았어요. 메일 속 링크를 눌러 주세요')
+      else if (nextStep === 'LOGIN') {
+        // 만료된 링크에서 다시 보낸 경우. 로그인하면 약관 동의부터 이어진다
+        navigate('/login/email', { replace: true, state: { toast: '이메일 인증이 완료됐어요' } })
+      } else navigate('/signup/terms', { replace: true })
+    } catch (err) {
+      if (!restartSignup(err)) setRetry('check')
     } finally {
       setChecking(false)
     }

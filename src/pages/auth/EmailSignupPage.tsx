@@ -1,7 +1,10 @@
 import { useState, type FormEvent } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
-import { EmailTakenError, requestSignup } from '../../api/auth'
-import { Button, Header, Input, NetworkErrorModal } from '../../components/common'
+import { requestSignup, type ResendWait } from '../../api/auth'
+import { ERROR, isApiError, type ApiError } from '../../api/error'
+import { Button, Header, Input, NetworkErrorModal, Toast } from '../../components/common'
+import { useLocationToast } from '../../hooks/useLocationToast'
+import { useSignupStore } from '../../stores/signupStore'
 import { isValidEmail, isValidPassword } from '../../utils/validation'
 
 const PASSWORD_RULE = '영문·숫자·특수문자 포함 8~20자'
@@ -14,12 +17,13 @@ const EmailSignupPage = () => {
   const [values, setValues] = useState<Record<Field, string>>({ email: '', password: '', confirm: '' })
   // 입력을 마치고 칸을 벗어난 뒤부터 오류를 보여준다
   const [touched, setTouched] = useState<Partial<Record<Field, boolean>>>({})
-  const [takenEmail, setTakenEmail] = useState('')
+  const [taken, setTaken] = useState<{ email: string; error: ApiError } | null>(null)
   const [networkError, setNetworkError] = useState(false)
   const [loading, setLoading] = useState(false)
+  const { toast, setToast, closeToast } = useLocationToast()
 
   const email = values.email.trim()
-  const isTaken = email !== '' && email === takenEmail
+  const isTaken = email !== '' && email === taken?.email
   const isEmailOk = isValidEmail(email) && !isTaken
   const isPasswordOk = isValidPassword(values.password)
   const isConfirmOk = values.confirm !== '' && values.confirm === values.password
@@ -35,6 +39,7 @@ const EmailSignupPage = () => {
 
   const getEmailError = () => {
     if (isTaken) {
+      if (isApiError(taken?.error, ERROR.EMAIL_TAKEN_BY_KAKAO)) return taken?.error.message
       return (
         <>
           이미 가입된 이메일이에요 · <Link to="/login/email">로그인하기 ›</Link>
@@ -49,11 +54,14 @@ const EmailSignupPage = () => {
 
     setLoading(true)
     try {
-      await requestSignup({ email, password: values.password })
-      navigate('/signup/verify', { state: { email, sentAt: Date.now() } })
+      const result = await requestSignup({ email, password: values.password, passwordConfirm: values.confirm })
+      useSignupStore.getState().startSignup({ ...result, email })
+      navigate('/signup/verify')
     } catch (err) {
-      if (err instanceof EmailTakenError) setTakenEmail(email)
-      else setNetworkError(true)
+      if (isApiError(err, ERROR.EMAIL_TAKEN, ERROR.EMAIL_TAKEN_BY_KAKAO)) setTaken({ email, error: err })
+      else if (isApiError(err, ERROR.RESEND_TOO_SOON)) {
+        setToast(`${(err.data as ResendWait).resendAvailableIn}초 뒤에 다시 보낼 수 있어요`)
+      } else setNetworkError(true)
     } finally {
       setLoading(false)
     }
@@ -101,6 +109,7 @@ const EmailSignupPage = () => {
         </Button>
       </form>
       <NetworkErrorModal open={networkError} onRetry={submit} onClose={() => setNetworkError(false)} />
+      <Toast message={toast} onClose={closeToast} />
     </>
   )
 }

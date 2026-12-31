@@ -1,6 +1,7 @@
 import { useCallback, useState, type FormEvent } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { requestPasswordReset } from '../../api/auth'
+import { ERROR, isApiError } from '../../api/error'
 import { Button, Header, Input, NetworkErrorModal, Toast } from '../../components/common'
 import { isValidEmail } from '../../utils/validation'
 
@@ -24,8 +25,9 @@ const PasswordResetPage = () => {
       await requestPasswordReset(email)
       // 가입된 이메일인지 드러나지 않게 항상 같은 안내를 보여준다
       setToast('재설정 링크를 보냈어요. 메일함을 확인해 주세요')
-    } catch {
-      setNetworkError(true)
+    } catch (err) {
+      if (isApiError(err, ERROR.RESET_TOO_MANY)) setToast('요청이 너무 많아요. 잠시 후 다시 시도해 주세요')
+      else setNetworkError(true)
     } finally {
       setLoading(false)
     }

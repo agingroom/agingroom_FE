@@ -1,9 +1,12 @@
-import { useCallback, useState, type FormEvent } from 'react'
-import { Link, useLocation, useNavigate } from 'react-router-dom'
-import { login, LoginFailedError, LoginLockedError, SuspendedAccountError } from '../../api/auth'
-import { Button, Header, Input, Modal, NetworkErrorModal, Toast } from '../../components/common'
-import { INQUIRY_FORM_URL } from '../../constants/links'
+import { useState, type FormEvent } from 'react'
+import { Link, useNavigate } from 'react-router-dom'
+import { login, type LoginFailure, type Suspension } from '../../api/auth'
+import { ERROR, isApiError } from '../../api/error'
+import SuspendedModal from '../../components/auth/SuspendedModal'
+import { Button, Header, Input, NetworkErrorModal, Toast } from '../../components/common'
 import { useCountdown, type Countdown } from '../../hooks/useCountdown'
+import { useLocationToast } from '../../hooks/useLocationToast'
+import { useLoginResult } from '../../hooks/useLoginResult'
 
 const MAX_FAIL_COUNT = 5
 
@@ -15,21 +18,15 @@ const formatRemaining = (seconds: number) => {
 /** 1-5a 이메일 로그인, 1-5e 입력 오류 */
 const EmailLoginPage = () => {
   const navigate = useNavigate()
-  // 비밀번호를 바꾸고 돌아왔을 때처럼, 다른 화면이 안내 문구를 넘겨줄 수 있다
-  const state = useLocation().state as { toast?: string } | null
+  const handleResult = useLoginResult()
+  const { toast, closeToast } = useLocationToast()
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [error, setError] = useState('')
   const [loading, setLoading] = useState(false)
-  const [suspended, setSuspended] = useState<SuspendedAccountError | null>(null)
+  const [suspension, setSuspension] = useState<Suspension | null>(null)
   const [networkError, setNetworkError] = useState(false)
-  const [toast, setToast] = useState<string | null>(state?.toast ?? null)
   const [lock, setLock] = useState<(Countdown & { email: string }) | null>(null)
-  const closeToast = useCallback(() => {
-    setToast(null)
-    // 새로고침했을 때 같은 안내가 다시 뜨지 않게 지운다
-    navigate('/login/email', { replace: true, state: null })
-  }, [navigate])
 
   const lockSeconds = useCountdown(lock)
   // 잠긴 이메일이 아니면 다른 계정으로는 로그인할 수 있다
@@ -42,15 +39,15 @@ const EmailLoginPage = () => {
     setError('')
     setLoading(true)
     try {
-      await login({ email: email.trim(), password })
-      navigate('/home', { replace: true })
+      handleResult(await login({ email: email.trim(), password }), email.trim())
     } catch (err) {
-      if (err instanceof LoginFailedError) {
-        setError(`이메일 또는 비밀번호를 확인해 주세요 (${err.failCount}/${MAX_FAIL_COUNT}회)`)
-      } else if (err instanceof LoginLockedError) {
+      if (isApiError(err, ERROR.LOGIN_FAILED)) {
+        setError(`이메일 또는 비밀번호를 확인해 주세요 (${(err.data as LoginFailure).failedCount}/${MAX_FAIL_COUNT}회)`)
+      } else if (isApiError(err, ERROR.LOGIN_LOCKED)) {
         const startAt = Date.now()
-        setLock({ email: email.trim(), startAt, endAt: startAt + err.retryAfterSeconds * 1000 })
-      } else if (err instanceof SuspendedAccountError) setSuspended(err)
+        const { retryAfter = 0 } = err.data as LoginFailure
+        setLock({ email: email.trim(), startAt, endAt: startAt + retryAfter * 1000 })
+      } else if (isApiError(err, ERROR.SUSPENDED)) setSuspension(err.data as Suspension)
       else setNetworkError(true)
     } finally {
       setLoading(false)
@@ -60,12 +57,6 @@ const EmailLoginPage = () => {
   const handleSubmit = (e: FormEvent) => {
     e.preventDefault()
     submit()
-  }
-
-  const handleInquiry = () => {
-    setSuspended(null)
-    if (INQUIRY_FORM_URL) window.open(INQUIRY_FORM_URL, '_blank', 'noopener,noreferrer')
-    else setToast('문의 방법은 준비 중이에요')
   }
 
   const lockMessage = (
@@ -116,21 +107,7 @@ const EmailLoginPage = () => {
           로그인
         </Button>
       </form>
-      {/* 1-8 이용 제한 계정 */}
-      <Modal
-        open={suspended !== null}
-        title="이용이 제한된 계정이에요"
-        description={
-          suspended
-            ? `운영 정책 위반(${suspended.reason})으로 ${suspended.until}까지 서비스를 이용할 수 없어요.`
-            : undefined
-        }
-        cancelText="문의하기"
-        confirmText="확인"
-        onCancel={handleInquiry}
-        onConfirm={() => setSuspended(null)}
-        onClose={() => setSuspended(null)}
-      />
+      <SuspendedModal suspension={suspension} onClose={() => setSuspension(null)} />
       <NetworkErrorModal open={networkError} onRetry={submit} onClose={() => setNetworkError(false)} />
       <Toast message={toast} onClose={closeToast} />
     </>

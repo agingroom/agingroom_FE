@@ -1,6 +1,7 @@
-import { useCallback, useState } from 'react'
+import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { Button, Checkbox, Header, Toast } from '../../../components/common'
+import { useLocationToast } from '../../../hooks/useLocationToast'
 import { useSignupDraft } from './signupDraft'
 
 const TERMS = [
@@ -18,8 +19,7 @@ const TermsPage = () => {
   const [agreed, setAgreed] = useState<string[]>(() =>
     draft.termsAgreed ? ALL_IDS.filter((id) => id !== 'marketing' || draft.marketingAgreed) : [],
   )
-  const [toast, setToast] = useState<string | null>(null)
-  const closeToast = useCallback(() => setToast(null), [])
+  const { toast, setToast, closeToast } = useLocationToast()
 
   const isAllAgreed = agreed.length === ALL_IDS.length
   const canContinue = TERMS.every(({ id, required }) => !required || agreed.includes(id))
