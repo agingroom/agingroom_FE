@@ -4,7 +4,9 @@ import EmailLoginPage from './pages/auth/EmailLoginPage'
 import EmailSignupPage from './pages/auth/EmailSignupPage'
 import LinkExpiredPage from './pages/auth/LinkExpiredPage'
 import LoginPage from './pages/auth/LoginPage'
+import NewPasswordPage from './pages/auth/NewPasswordPage'
 import PasswordResetPage from './pages/auth/PasswordResetPage'
+import ResetLinkExpiredPage from './pages/auth/ResetLinkExpiredPage'
 import CategoriesPage from './pages/auth/signup/CategoriesPage'
 import ProfilePage from './pages/auth/signup/ProfilePage'
 import SignupLayout from './pages/auth/signup/SignupLayout'
@@ -33,6 +35,8 @@ const App = () => (
           <Route path="/signup/categories" element={<CategoriesPage />} />
         </Route>
         <Route path="/password/reset" element={<PasswordResetPage />} />
+        <Route path="/password/new" element={<NewPasswordPage />} />
+        <Route path="/password/expired" element={<ResetLinkExpiredPage />} />
         <Route path="/home" element={<PlaceholderPage title="홈" />} />
       </Route>
       <Route path="/components" element={<ComponentsPreview />} />

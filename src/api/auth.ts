@@ -13,6 +13,16 @@ export class LoginFailedError extends Error {
   }
 }
 
+/** 5번 연속 틀려서 로그인이 잠겼을 때. 남은 시간은 서버가 알려준다 */
+export class LoginLockedError extends Error {
+  retryAfterSeconds: number
+
+  constructor(retryAfterSeconds: number) {
+    super('로그인 시도 횟수 초과')
+    this.retryAfterSeconds = retryAfterSeconds
+  }
+}
+
 /** 이용이 제한된 계정일 때 */
 export class SuspendedAccountError extends Error {
   reason: string
@@ -28,7 +38,9 @@ export class SuspendedAccountError extends Error {
 
 // TODO: API 명세가 나오면 실제 요청으로 바꾼다. 아래는 화면 확인용 가짜 로그인이다.
 const MOCK_ACCOUNT = { email: 'test@agingroom.com', password: 'test1234!' }
-let mockFailCount = 0
+const MOCK_MAX_FAIL_COUNT = 5
+const MOCK_LOCK_MS = 10 * 60 * 1000
+const mockFails = new Map<string, { count: number; lockedUntil: number }>()
 
 export const login = async ({ email, password }: LoginRequest): Promise<void> => {
   await new Promise((resolve) => setTimeout(resolve, 600))
@@ -37,11 +49,17 @@ export const login = async ({ email, password }: LoginRequest): Promise<void> =>
   if (email === 'suspended@agingroom.com') throw new SuspendedAccountError('부적절한 게시물', '2027.01.31')
   if (email === 'network@agingroom.com') throw new TypeError('네트워크 오류')
 
-  if (email !== MOCK_ACCOUNT.email || password !== MOCK_ACCOUNT.password) {
-    mockFailCount = Math.min(mockFailCount + 1, 5)
-    throw new LoginFailedError(mockFailCount)
+  const previous = mockFails.get(email)
+  if (previous && previous.lockedUntil > Date.now()) {
+    throw new LoginLockedError(Math.ceil((previous.lockedUntil - Date.now()) / 1000))
   }
-  mockFailCount = 0
+  if (email !== MOCK_ACCOUNT.email || password !== MOCK_ACCOUNT.password) {
+    const count = previous && previous.lockedUntil === 0 ? previous.count + 1 : 1
+    const isLocked = count >= MOCK_MAX_FAIL_COUNT
+    mockFails.set(email, { count, lockedUntil: isLocked ? Date.now() + MOCK_LOCK_MS : 0 })
+    throw isLocked ? new LoginLockedError(MOCK_LOCK_MS / 1000) : new LoginFailedError(count)
+  }
+  mockFails.delete(email)
 }
 
 export interface SignupRequest {
@@ -106,4 +124,18 @@ export interface CompleteSignupRequest {
 export const completeSignup = async (request: CompleteSignupRequest): Promise<void> => {
   await new Promise((resolve) => setTimeout(resolve, 600))
   if (!request.nickname) throw new Error('닉네임이 없음')
+}
+
+/** 비밀번호 재설정 링크가 만료됐거나 이미 사용됐을 때 */
+export class ResetLinkExpiredError extends Error {
+  constructor() {
+    super('재설정 링크 만료')
+  }
+}
+
+// TODO: API 명세가 나오면 실제 요청으로 바꾼다. 성공하면 로그인 제한도 서버에서 풀린다.
+export const changePassword = async (token: string, newPassword: string): Promise<void> => {
+  await new Promise((resolve) => setTimeout(resolve, 600))
+  if (token === 'network') throw new TypeError('네트워크 오류')
+  if (!token || token === 'expired' || !newPassword) throw new ResetLinkExpiredError()
 }
