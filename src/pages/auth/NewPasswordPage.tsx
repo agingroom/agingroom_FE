@@ -1,21 +1,44 @@
+import { useQuery } from '@tanstack/react-query'
 import { useState, type FormEvent } from 'react'
-import { useNavigate, useSearchParams } from 'react-router-dom'
-import { changePassword, ResetLinkExpiredError } from '../../api/auth'
+import { Navigate, useNavigate, useSearchParams } from 'react-router-dom'
+import { changePassword, verifyResetToken } from '../../api/auth'
+import { ERROR, isApiError } from '../../api/error'
 import { Button, Header, Input, NetworkErrorModal } from '../../components/common'
+import { useAuthStore } from '../../stores/authStore'
 import { isValidPassword } from '../../utils/validation'
 
 const PASSWORD_RULE = '영문·숫자·특수문자 포함 8~20자'
+
+const isLinkExpired = (err: unknown) =>
+  isApiError(
+    err,
+    ERROR.RESET_TOKEN_MISSING,
+    ERROR.RESET_TOKEN_INVALID,
+    ERROR.RESET_TOKEN_EXPIRED,
+    ERROR.RESET_TOKEN_USED,
+  )
 
 /** 1-5h 새 비밀번호 설정, 1-5i 입력 오류. 메일의 링크(/password/new?token=...)로 들어온다 */
 const NewPasswordPage = () => {
   const navigate = useNavigate()
   const [searchParams] = useSearchParams()
+  const token = searchParams.get('token') ?? ''
+  // 다 입력한 뒤에야 만료를 알게 되지 않도록 들어오자마자 확인한다
+  const { error: linkError } = useQuery({
+    queryKey: ['resetToken', token],
+    queryFn: () => verifyResetToken(token),
+    enabled: token !== '',
+    staleTime: Infinity,
+    gcTime: 0,
+  })
   const [password, setPassword] = useState('')
   const [confirm, setConfirm] = useState('')
   // 입력을 마치고 칸을 벗어난 뒤부터 오류를 보여준다
   const [touched, setTouched] = useState({ password: false, confirm: false })
   const [loading, setLoading] = useState(false)
   const [networkError, setNetworkError] = useState(false)
+
+  if (token === '' || isLinkExpired(linkError)) return <Navigate to="/password/expired" replace />
 
   const isPasswordOk = isValidPassword(password)
   const isConfirmOk = confirm !== '' && confirm === password
@@ -25,10 +48,12 @@ const NewPasswordPage = () => {
     if (!canSubmit || loading) return
     setLoading(true)
     try {
-      await changePassword(searchParams.get('token') ?? '', password)
+      await changePassword({ token, password, passwordConfirm: confirm })
+      // 비밀번호가 바뀌면 서버가 기존 로그인을 모두 푼다
+      useAuthStore.getState().clearSession()
       navigate('/login/email', { replace: true, state: { toast: '비밀번호를 변경했어요' } })
     } catch (err) {
-      if (err instanceof ResetLinkExpiredError) navigate('/password/expired', { replace: true })
+      if (isLinkExpired(err)) navigate('/password/expired', { replace: true })
       else setNetworkError(true)
     } finally {
       setLoading(false)

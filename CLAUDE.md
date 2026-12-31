@@ -25,9 +25,10 @@
 
 ## 기술 스택
 
-- FE (초기 세팅 기준, FE 팀 확인 전): React + TypeScript + Vite / Tailwind CSS v4 / React Router / oxlint
-- FE 상태 관리·API 통신·배포: TBD
-- FE 폴더: `src/components/common` 공통 컴포넌트, `src/pages` 화면
+- FE: React + TypeScript + Vite / Tailwind CSS v4 / React Router / oxlint
+- FE 상태 관리: Zustand (로그인 상태 등 화면끼리 나눠 쓰는 값) / 서버 데이터 조회: TanStack Query / 통신: axios
+- FE 배포: TBD
+- FE 폴더: `src/components/common` 공통 컴포넌트, `src/pages` 화면, `src/api` 서버 요청, `src/stores` 전역 상태
 - 지원 브라우저 (iOS Safari·Chrome·카카오톡 인앱): TBD
 - BE 언어·프레임워크 / DB / 서버 / 이미지 저장소: TBD
 - 레포 구성: FE·BE 분리
@@ -53,28 +54,31 @@
 - 명세 도구: TBD (노션 / Swagger)
 - 구현 전에 요청·응답 형식을 먼저 공유한다. 명세가 없으면 추측해서 확정하지 않는다
 - 명세가 바뀌면 디스코드에 알린 뒤 반영한다
-- 응답 형식은 아래로 통일한다
+- 요청은 `src/api/client.ts`의 `request()`로 보낸다. 토큰을 붙이고, 만료되면 재발급받아 다시 보내고, `data`만 꺼내 준다
+- 사진은 서버에서 Presigned URL을 받아 `uploadToStorage()`로 S3에 바로 올린다. 예시는 `src/api/user.ts`
+- 실패하면 `ApiError`가 던져진다. `isApiError(err, ERROR.이름)`으로 구분하고 코드는 `src/api/error.ts`에 추가한다
+- 서버 주소(`VITE_API_URL`)가 비어 있으면 개발 서버에서 `src/api/mock.ts`가 대신 답한다
+- 응답 형식은 아래와 같다 (BE API 명세 기준)
 
 ```json
 {
-  "success": false,
-  "data": null,
-  "error": {
-    "code": "ERR-01",
-    "message": "안내 문구"
-  }
+  "isSuccess": false,
+  "code": "AUTH_401_10",
+  "message": "안내 문구",
+  "data": null
 }
 ```
 
 - `data`: 성공 시 실제 데이터
-- `error.code`: 정책서의 에러 코드
-- `error.message`: 사용자에게 보여줄 문구
+- `code`: 성공·실패를 구분하는 코드. 화면 분기는 이 값으로 한다
+- `message`: 서버의 설명. 화면 문구는 피그마를 따른다
 
 ## 로그인·토큰
 
 - Access 1시간 / Refresh 14일, 회전 방식 (정책서 확정)
-- 저장 위치: TBD
-- 여러 탭 동시 갱신 처리: TBD
+- 저장 위치: Access는 메모리(`src/stores/authStore.ts`), Refresh는 HttpOnly 쿠키. localStorage에 토큰을 넣지 않는다
+- 여러 탭 동시 갱신: 한 번에 한 탭만 재발급하게 순서를 세운다 (`src/api/client.ts`)
+- 로그인해야 볼 수 있는 화면은 `App.tsx`의 `MemberRoute` 안에 추가한다
 
 아래는 회의에서 확정할 정책안이다.
 
